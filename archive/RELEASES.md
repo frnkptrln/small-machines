@@ -11,7 +11,7 @@ Extract both into the same parent folder. They form `Small-Machines-Archiv`; ope
 
 The public export removes private account/file metadata, personal chat workflow notes and private download links recursively from the archive documentation, including nested workshops. Audio files and musical score data remain byte-identical. Nested ZIPs are public variants with private source links removed and affected checksum manifests refreshed. Original private archive packages are retained separately. One temporary MP3 entry remains inside the historical SM003 ZIP; it is not a ninth album track.
 
-`manifest.json` records the prepared asset hashes/sizes and every supplied recording, including its path inside nested packages. No new licence has been assigned by this migration. Complete WAV/FLAC album masters and the reported music-video files were not supplied.
+`manifest.json` records the prepared asset hashes/sizes and every supplied recording, including its path inside nested packages. The migration itself assigned no licence; the current terms are in the [README](../README.md#license). Complete WAV/FLAC album masters and the reported music-video files were not supplied.
 
 ## Video cues and listening-room files
 
@@ -30,7 +30,7 @@ python3 tools/publish-archives.py /path/to/prepared-assets --check-only
 The same helper can create a **draft** release using an authenticated [official GitHub CLI](https://cli.github.com/manual/gh_release_create):
 
 ```sh
-python3 tools/publish-archives.py /path/to/prepared-assets --tag archive-2026-10-26 --target codex/import-small-machines
+python3 tools/publish-archives.py /path/to/prepared-assets --tag archive-2026-10-26 --target main
 ```
 
-It checks every size and SHA256 first, never overwrites an existing release, and leaves publication to the reviewer. The source branch must already exist. Updating the manifest to `published` requires checking the actual release and its assets.
+It checks every size and SHA256 first, never overwrites an existing release, and leaves publication to the reviewer. The target branch must already exist. Updating the manifest to `published` requires checking the actual release and its assets.

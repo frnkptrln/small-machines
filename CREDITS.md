@@ -8,5 +8,5 @@ This repository makes the production process inspectable through scores, source 
 
 The built-in sound banks were synthesized for the project. They do not contain manufacturer ROMs or sampled commercial recordings. SID, Paula and Roland hardware informed parts of the instrument design; the implementations are original approximations. The technical history records design references and limitations.
 
-For a music-video end card, the project name, piece title and actual instrumental lineup are the primary credits. The description or accompanying production notes can explain the contributions in more detail. This credit convention records the collaboration; it does not assign a new license to the material.
+For a music-video end card, the project name, piece title and actual instrumental lineup are the primary credits. The description or accompanying production notes can explain the contributions in more detail. This credit convention records the collaboration; the license terms are in the [README](README.md#license).
 
