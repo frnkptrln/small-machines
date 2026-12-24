@@ -133,7 +133,8 @@ function playing(scene=0){
 }
 const run=(m,frames)=>{for(let i=0;i<frames;i++)m.sample();assert.equal(m.error,null);};
 
-test('resubmitting the playing scene keeps its bar and leaves the audio unchanged',()=>{
+// Only where no PAULA note crosses the bar line: loading re-triggers the smoothing of a sounding channel.
+test('resubmitting the playing scene keeps its bar, and the audio where no PAULA note crosses the bar line',()=>{
  const edited=playing(),untouched=playing();
  run(edited,BAR*2+100);run(untouched,BAR*2+100);
  const scene=structuredClone(edited.data.scenes[0]);scene.name='Nur ein neuer Name';
