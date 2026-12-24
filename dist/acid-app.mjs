@@ -1,5 +1,7 @@
 import {ACID_PRESETS,PARAMS,freshAcid,validateAcid} from './acid.mjs';
 const $=id=>document.getElementById(id),storageKey='small-machines-acid-v1';
+// WebKit drops a click when the text under the mouse is replaced while the button is held.
+const write=(e,text)=>{if(e.textContent!==text)e.firstChild.data=text;};
 let project=freshAcid(),ctx,node,analyser,initializing,playing=false,recording=false,chunks=[],lastStep=-1,exporting=false;
 const status=(message,error=false)=>{$('acid-status').textContent=message;$('acid-status').dataset.error=String(error);};
 try{const stored=localStorage.getItem(storageKey);if(stored)project=validateAcid(JSON.parse(stored));}catch{status('Das gespeicherte Pattern konnte nicht geladen werden. Säureblumen ist bereit.',true);}
@@ -38,7 +40,7 @@ $('acid-panic').onclick=()=>{playing=false;send({type:'panic'});clearPosition();
 $('acid-record').onclick=async()=>{try{if(recording){send({type:'recordStop'});return;}await audio();chunks=[];recording=true;send({type:'record'});if(!playing){playing=true;send({type:'play'});}paintTransport();status('Aufnahme läuft — auch deine Reglerbewegungen werden festgehalten.');}catch(e){recording=false;paintTransport();status(e.message,true);}};
 function receive(e){const d=e.data;if(d.type==='state'){
  if(d.playing&&d.step!==lastStep){if(lastStep>=0)stepEls[lastStep].classList.remove('is-current');lastStep=d.step;stepEls[lastStep]?.classList.add('is-current');$('acid-position').textContent=`STEP ${String(d.step+1).padStart(2,'0')} / 16`;}
- $('acid-meter').value=d.peak;if(recording)$('acid-record').textContent=`■ ${Math.floor(d.seconds/60)}:${String(Math.floor(d.seconds%60)).padStart(2,'0')} / REC`;
+ $('acid-meter').value=d.peak;if(recording)write($('acid-record'),`■ ${Math.floor(d.seconds/60)}:${String(Math.floor(d.seconds%60)).padStart(2,'0')} / REC`);
  }else if(d.type==='chunk')chunks.push(d.chunk);
  else if(d.type==='recordDone'){recording=false;paintTransport();if(d.frames){const take=chunks;chunks=[];renderWav({type:'recording',chunks:take,rate:d.rate},'Take');}else status('Der Take war leer.');}
  else if(d.type==='error'){playing=false;recording=false;paintTransport();clearPosition();status(d.message,true);}}
