@@ -63,4 +63,4 @@ function renderWav(data,suffix){if(exporting){status('Der WAV-Export läuft bere
  try{worker=new Worker('./acid-render-worker.mjs',{type:'module'});worker.onmessage=e=>{if(e.data.error)status(e.data.error,true);else{download(new Blob([e.data.wav],{type:'audio/wav'}),name);status(suffix+' als WAV heruntergeladen.');}finish();};worker.onerror=()=>{status('WAV konnte nicht exportiert werden.',true);finish();};worker.postMessage(data);}catch(e){status(e.message,true);finish();}}
 $('acid-export-wav').onclick=()=>{if(recording){status('Bitte erst den Take beenden.');return;}renderWav({type:'pattern',project:structuredClone(project)},'8-Takte');};
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){$('acid-panic').click();return;}if(e.code==='Space'&&!e.repeat&&!e.target.closest('input,select,textarea,button,a')){e.preventDefault();void toggle();}});
-window.addEventListener('pagehide',()=>send({type:'panic'}));paint();paintTransport();
+window.addEventListener('pagehide',()=>{playing=false;send({type:'panic'});clearPosition();paintTransport();});paint();paintTransport();
