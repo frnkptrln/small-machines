@@ -125,3 +125,41 @@ test('invalid names, indexes, sets and clipboard data fail without changing the 
  assert.deepEqual(data,before);
  assert.deepEqual(scene,before.scenes[2]);
 });
+
+const BAR=8000*240/120;
+function playing(scene=0){
+ const data=freshWarmEnsemble();data.bpm=120;
+ const m=new Ensemble(8000,data);m.queue(scene);m.start(true);return m;
+}
+const run=(m,frames)=>{for(let i=0;i<frames;i++)m.sample();assert.equal(m.error,null);};
+
+// Only where no PAULA note crosses the bar line: loading re-triggers the smoothing of a sounding channel.
+test('resubmitting the playing scene keeps its bar, and the audio where no PAULA note crosses the bar line',()=>{
+ const edited=playing(),untouched=playing();
+ run(edited,BAR*2+100);run(untouched,BAR*2+100);
+ const scene=structuredClone(edited.data.scenes[0]);scene.name='Nur ein neuer Name';
+ edited.replaceScene(0,scene);
+ let difference=0,energy=0;
+ for(let i=0;i<BAR*2;i++){
+  const a=edited.sample(),b=untouched.sample();
+  for(let channel=0;channel<2;channel++){difference=Math.max(difference,Math.abs(a[channel]-b[channel]));energy+=b[channel]**2;}
+ }
+ assert.ok(energy>0);assert.ok(difference<1e-9,`difference ${difference}`);
+ assert.equal(edited.sceneBar,untouched.sceneBar);assert.equal(edited.sceneChanges.length,1);
+});
+
+test('a live edit sounds from the next bar and does not cancel a queued scene',()=>{
+ const m=playing();run(m,100);
+ const scene=structuredClone(m.data.scenes[0]);scene.warm.params.cutoff=2345;
+ m.replaceScene(0,scene);assert.notEqual(m.warm.project.params.cutoff,2345);
+ run(m,BAR);assert.equal(m.warm.project.params.cutoff,2345);assert.equal(m.sceneBar,1);
+ m.queue(4);m.replaceScene(0,structuredClone(m.data.scenes[0]));assert.equal(m.pending,4);
+ run(m,BAR);assert.equal(m.sceneIndex,4);assert.equal(m.sceneBar,0);
+});
+
+test('an edit made just before Stop is loaded by the next Play',()=>{
+ const m=playing();run(m,100);
+ const scene=structuredClone(m.data.scenes[0]);scene.warm.params.cutoff=2345;
+ m.replaceScene(0,scene);m.stop();m.start(true);run(m,10);
+ assert.equal(m.warm.project.params.cutoff,2345);assert.equal(m.sceneBar,0);
+});

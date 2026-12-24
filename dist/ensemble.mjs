@@ -27,8 +27,12 @@ export class Ensemble{
   const s=this.data.scenes[0];this.sid=new Machine(rate,s.sid);this.paula=new PaulaMachine(rate,s.paula);this.clean=smoothPaula(this.paula.paula);this.acid=new AcidMachine(rate,s.acid);this.drums=new DrumMachine(rate,s.drums);this.warm=new WarmMachine(rate,s.warm);this.applyScene(0);
  }
  applyScene(index){const s=this.data.scenes[index];this.sid.stop();this.paula.stop();this.acid.stop();this.warm.stop();this.gates.fill(-1);this.tied=false;this.sceneIndex=index;this.sceneBar=-1;this.pending=null;
-  this.sid.setProject({...s.sid,bpm:this.data.bpm});this.sid.load(s.sid.source);this.paula.setProject({...s.paula,bpm:this.data.bpm},true);this.paula.load(s.paula.source);this.acid.setProject({...s.acid,bpm:this.data.bpm});this.drums.project=cloneData(s.drums);this.warm.setProject({...s.warm,bpm:this.data.bpm});
+  this.loadScene(s);
   this.sceneChanges.push({scene:index,frame:this.frames});if(this.sceneChanges.length>64)this.sceneChanges.shift();
+ }
+ // Sounds only: held notes, gates and the position in the scene stay as they are.
+ loadScene(s){this.edited=false;
+  this.sid.setProject({...s.sid,bpm:this.data.bpm});this.sid.load(s.sid.source);this.paula.setProject({...s.paula,bpm:this.data.bpm},true);this.paula.load(s.paula.source);this.acid.setProject({...s.acid,bpm:this.data.bpm});this.drums.project=cloneData(s.drums);this.warm.setProject({...s.warm,bpm:this.data.bpm});
  }
  queue(index){if(!Number.isInteger(index)||index<0||index>7)throw Error('Unknown scene');if(this.playing)this.pending=index;else{this.applyScene(index);this.stepIndex=-1;}}
  start(auto=this.auto){if(this.playing)return;this.auto=!!auto;this.playing=true;this.ended=false;this.error=null;this.stepIndex=-1;this.sceneBar=-1;this.remaining=0;this.frames=0;this.totalBars=0;this.tied=false;this.gates.fill(-1);this.sceneChanges=[{scene:this.sceneIndex,frame:0}];}
@@ -36,7 +40,7 @@ export class Ensemble{
  panic(){this.stop();this.sid.sid.reg.fill(0);for(const v of this.sid.sid.voices){v.env=0;v.stage='off';}this.sid.sid.ic1=this.sid.sid.ic2=this.sid.sid.prevIn=this.sid.sid.prevOut=0;this.sid.delay.fill(0);this.paula.paula.channels.forEach(c=>c.active=false);this.paula.delay.forEach(x=>x.fill(0));this.paula.lp.fill(0);this.paula.dcIn.fill(0);this.paula.dcOut.fill(0);this.clean.reset();this.acid.panic();this.drums.panic();this.warm.panic();this.mix.fill(0);this.meters.fill(0);this.stepIndex=-1;}
  setTempo(bpm){if(!num(bpm,40,220))throw Error('Tempo 40–220 BPM');this.data.bpm=bpm;this.sid.project.bpm=this.paula.project.bpm=this.acid.project.bpm=this.warm.project.bpm=bpm;this.paula.updateFX();}
  setMix(patch){const next={...this.data,...patch,levels:{...this.data.levels,...patch.levels},mutes:{...this.data.mutes,...patch.mutes}};if(!num(next.master,0,1)||!num(next.filter,.2,4)||next.solo!==null&&!ENSEMBLE_DECKS.includes(next.solo))throw Error('Invalid mixer');for(const d of ENSEMBLE_DECKS)if(!num(next.levels[d],0,1)||typeof next.mutes[d]!=='boolean')throw Error('Invalid channel');Object.assign(this.data,{master:next.master,filter:next.filter,solo:next.solo,levels:next.levels,mutes:next.mutes});}
- replaceScene(index,scene){if(!Number.isInteger(index)||index<0||index>7)throw Error('Unknown scene');validateScene(scene);this.data.scenes[index]=warmScene(scene);if(index===this.sceneIndex){if(this.playing)this.pending=index;else this.applyScene(index);}}
+ replaceScene(index,scene){if(!Number.isInteger(index)||index<0||index>7)throw Error('Unknown scene');validateScene(scene);this.data.scenes[index]=warmScene(scene);if(index===this.sceneIndex){if(this.playing)this.edited=true;else this.applyScene(index);}}
  drumEdit(index,bar,voice,step,value){if(!Number.isInteger(index)||index<0||index>7||!Number.isInteger(bar)||bar<0||bar>7||!Number.isInteger(voice)||voice<0||voice>7||!Number.isInteger(step)||step<0||step>15||!num(value,0,1))throw Error('Invalid drum edit');this.data.scenes[index].patterns[bar].drums[voice][step]=value;}
  pad(voice){this.drums.trigger(voice,1);this.audition=this.rate*3;}
  drumVoice(index,voice,key,value){const s=this.data.scenes[index],p=cloneData(s.drums);p.voices[voice][key]=value;validateDrum(p);s.drums=p;if(index===this.sceneIndex)this.drums.project.voices[voice]={...p.voices[voice]};}
@@ -45,6 +49,7 @@ export class Ensemble{
   if(this.stepIndex===0){
    if(this.pending!==null)this.applyScene(this.pending);
    else if(this.sceneBar+1>=this.data.scenes[this.sceneIndex].bars&&this.auto){if(this.sceneIndex===7){this.stop();this.ended=true;return;}this.applyScene(this.sceneIndex+1);}
+   else if(this.edited)this.loadScene(this.data.scenes[this.sceneIndex]);
    this.sceneBar++;this.totalBars++;
   }
   const s=this.data.scenes[this.sceneIndex],p=s.patterns[this.sceneBar%8],st=this.stepIndex,stepFrames=this.rate*60/this.data.bpm/4;

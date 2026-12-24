@@ -82,7 +82,8 @@ test('all real processor classes start and render the same audio when structured
    if(block===20)send({type:'drumVoice',scene:2,voice:0,key:'tune',value:3});
    if(block===80){
     assert.equal(processor.engine.sceneIndex,2);
-    assert.equal(processor.engine.sceneBar,0);
+    // The edit is heard from the second bar on; the scene does not start over.
+    assert.equal(processor.engine.sceneBar,1);
     assert.equal(processor.engine.warm.project.params.cutoff,1400);
     assert.equal(processor.engine.drums.project.voices[0].tune,3);
     assert.deepEqual([...processor.engine.paula.bank.get('custom0').pcm],[-128,127,0,0]);
